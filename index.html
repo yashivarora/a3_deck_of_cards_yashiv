@@ -1,0 +1,358 @@
+<!-- StAuth10244: I Yashiv Arora, 000922308 certify that this material is my original work. No other person's work has been used without due acknowledgement. I have not made my work available to anyone else. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>React Deck of Cards</title>
+    <!-- React 18 + Babel (no build tools required) -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+      :root {
+        --bg: #0f172a;           /* slate-900 */
+        --panel: #111827;        /* gray-900 */
+        --panel-2: #0b1220;      /* darker */
+        --text: #e5e7eb;         /* gray-200 */
+        --muted: #9ca3af;        /* gray-400 */
+        --accent: #22d3ee;       /* cyan-400 */
+        --accent-2: #60a5fa;     /* blue-400 */
+        --danger: #ef4444;       /* red-500 */
+        --success: #22c55e;      /* green-500 */
+        --warning: #f59e0b;      /* amber-500 */
+        --card-bg: #ffffff;
+        --card-border: #e5e7eb;
+        --shadow: 0 8px 24px rgba(0,0,0,0.25);
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Noto Sans, "Apple Color Emoji", "Segoe UI Emoji";
+        background: radial-gradient(1200px 600px at 70% -10%, #1f2937, var(--bg));
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px 20px 60px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 18px;
+      }
+
+      .title {
+        font-size: clamp(20px, 3vw, 28px);
+        font-weight: 800;
+        letter-spacing: 0.2px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .title .badge { 
+        padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; 
+        background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #001220;
+        box-shadow: var(--shadow);
+      }
+
+      .panel {
+        background: linear-gradient(180deg, var(--panel), var(--panel-2));
+        border: 1px solid rgba(255,255,255,0.06);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+      }
+
+      .controls {
+        display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+        padding: 14px; 
+      }
+      button {
+        appearance: none; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+        background: rgba(255,255,255,0.04); color: var(--text); cursor: pointer;
+        padding: 10px 14px; font-weight: 700; letter-spacing: .2px;
+        transition: transform .06s ease, background .2s ease, border-color .2s ease;
+        backdrop-filter: blur(4px);
+      }
+      button:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.22); }
+      button:active { transform: translateY(1px) scale(.99); }
+      button:disabled { opacity: .5; cursor: not-allowed; }
+
+      .btn-primary { border-color: rgba(34,211,238,.6); background: rgba(34,211,238,.08); }
+      .btn-danger { border-color: rgba(239,68,68,.6); background: rgba(239,68,68,.08); }
+      .btn-warning { border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.08); }
+      .btn-success { border-color: rgba(34,197,94,.6); background: rgba(34,197,94,.08); }
+
+      .layout { display: grid; grid-template-columns: 320px 1fr; gap: 18px; }
+      @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+      /* Deck / Pile */
+      .deck { 
+        height: 200px; border-radius: 14px; display: grid; place-items: center; text-align: center; cursor: pointer;
+        position: relative; overflow: hidden; user-select: none;
+      }
+      .deck .stack {
+        width: 160px; height: 120px; border-radius: 12px; background: #13233a; border: 2px solid #1f3a5f;
+        box-shadow: 0 12px 40px rgba(0,0,0,.6), inset 0 0 0 4px rgba(255,255,255,.03);
+        position: relative;
+      }
+      .deck .stack::before, .deck .stack::after {
+        content: ""; position: absolute; inset: -8px -8px auto auto; width: 30px; height: 14px; border-radius: 8px;
+        background: linear-gradient(90deg, rgba(255,255,255,.06), rgba(255,255,255,0));
+      }
+      .deck .count {
+        position: absolute; bottom: 10px; right: 10px; font-size: 12px; color: var(--muted);
+        background: rgba(0,0,0,.2); padding: 4px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.08);
+      }
+
+      .empty-msg {
+        width: 220px; height: 120px; border-radius: 12px; display: grid; place-items: center;
+        border: 2px dashed rgba(255,255,255,.18); color: var(--muted); font-weight: 700;
+        padding: 12px; text-transform: uppercase; font-size: 14px;
+      }
+
+      /* Hand grid */
+      .hand { 
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px; padding: 16px; align-content: start; min-height: 220px;
+      }
+
+      .card {
+        background: var(--card-bg); border: 1px solid var(--card-border); color: #111827;
+        border-radius: 12px; padding: 8px; height: 160px; position: relative;
+        box-shadow: 0 12px 24px rgba(0,0,0,.2);
+        display: grid; grid-template-rows: auto 1fr auto; cursor: pointer;
+        transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+      }
+      .card:hover { transform: translateY(-2px); box-shadow: 0 16px 28px rgba(0,0,0,.28); }
+      .picked { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+
+      .corner { font-weight: 800; font-size: 16px; }
+      .corner.bottom { position: absolute; right: 8px; bottom: 8px; transform: rotate(180deg); }
+      .pip { display: grid; place-items: center; font-size: 40px; }
+
+      .red { color: #dc2626; }
+      .black { color: #111827; }
+
+      .footer {
+        display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; margin-top: 14px; border-top: 1px dashed rgba(255,255,255,.12);
+        font-size: 12px; color: var(--muted);
+      }
+          @keyframes dealIn { from { transform: translateY(12px) scale(0.98); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+      .deal-anim { animation: dealIn .25s ease both; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="title">React Deck of Cards <span class="badge">Hooks • Props • State</span></div>
+        <div class="muted" style="font-size:13px;color:var(--muted)">Click the deck to draw. Click a card to pick, click another to swap.</div>
+      </header>
+
+      <div id="app-root"></div>
+
+      <footer class="footer panel">
+        <div>Remember to replace the Statement of Authorship at the top with <strong>your name</strong> and <strong>student ID</strong>.</div>
+        <div>Built with React 18 + Babel (single file).</div>
+      </footer>
+    </div>
+
+    <script type="text/babel">
+      const { useState, useMemo } = React;
+
+      const SUITS = ["♠", "♥", "♦", "♣"]; // spade, heart, diamond, club
+      const VALUES = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+
+      // helpers
+      const isRed = (s) => s === "♥" || s === "♦";
+      const uniqueId = (() => { let i = 1; return (prefix = "c") => `${prefix}-${i++}`; })();
+      const randInt = (n) => Math.floor(Math.random() * n);
+
+      const buildStandardDeck = () => {
+        const out = [];
+        for (const s of SUITS) {
+          for (const v of VALUES) {
+            out.push({ id: uniqueId("std"), suit: s, value: v, source: "deck" });
+          }
+        }
+        return out;
+      };
+
+      const takeRandom = (arr) => {
+        if (arr.length === 0) return [null, arr];
+        const idx = randInt(arr.length);
+        const picked = arr[idx];
+        const next = arr.slice(0, idx).concat(arr.slice(idx + 1));
+        return [picked, next];
+      };
+
+      const shuffle = (arr) => {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      };
+
+      function Card({ suit, value, picked, onClick }) {
+        const colorClass = isRed(suit) ? "red" : "black";
+        return (
+          <div className={"card panel deal-anim " + (picked ? "picked" : "")} onClick={onClick} title={`${value}${suit}`}>
+            <div className={"corner " + colorClass}>{value}{suit}</div>
+            <div className="pip {colorClass}"><span className={colorClass} style={{fontWeight:800}}>{suit}</span></div>
+            <div className={"corner bottom " + colorClass}>{value}{suit}</div>
+          </div>
+        );
+      }
+
+      function Controls({ onDeal5, onDeal7, onReset, onToss, onRegroup, onWildcard, hasPicked, canDraw }) {
+        return (
+          <div className="controls panel">
+            <button className="btn-primary" onClick={onDeal5}>Deal 5</button>
+            <button className="btn-primary" onClick={onDeal7}>Deal 7</button>
+            <button onClick={onReset}>Reset</button>
+            <button className="btn-danger" disabled={!hasPicked} onClick={onToss}>Toss</button>
+            <button className="btn-warning" onClick={onWildcard}>Wildcard</button>
+            <button className="btn-success" onClick={onRegroup}>Regroup</button>
+          </div>
+        );
+      }
+
+      function DeckView({ remaining, onDraw }) {
+        const empty = remaining === 0;
+        return (
+          <div className="panel deck" onClick={empty ? undefined : onDraw} aria-disabled={empty}>
+            {empty ? (
+              <div className="empty-msg">no cards remaining</div>
+            ) : (
+              <div className="stack"/>
+            )}
+            <div className="count">{remaining} in deck</div>
+          </div>
+        );
+      }
+
+      function App() {
+        const [deck, setDeck] = useState(buildStandardDeck());
+        const [hand, setHand] = useState([]); // array of card objects
+        const [pickedIndex, setPickedIndex] = useState(null); // index in hand
+
+        const remaining = deck.length;
+        const hasPicked = pickedIndex !== null && pickedIndex >= 0 && pickedIndex < hand.length;
+
+        const drawOne = () => {
+          if (deck.length === 0) return;
+          const [card, next] = takeRandom(deck);
+          setDeck(next);
+          setHand([...hand, card]);
+          setPickedIndex(null);
+        };
+
+        const returnHandToDeck = () => {
+          // Return all currently displayed cards (including wildcards) back to the deck
+          // except tossed cards which already ceased to exist.
+          setDeck(d => shuffle([...d, ...hand]));
+          setHand([]);
+          setPickedIndex(null);
+        };
+
+        const dealN = (n) => {
+          // Return current hand to deck, then deal n fresh random cards
+          const combined = shuffle([...deck, ...hand]);
+          let nextDeck = combined.slice();
+          const nextHand = [];
+          for (let i = 0; i < n && nextDeck.length > 0; i++) {
+            const [card, rest] = takeRandom(nextDeck);
+            if (card) nextHand.push(card);
+            nextDeck = rest;
+          }
+          setDeck(nextDeck);
+          setHand(nextHand);
+          setPickedIndex(null);
+        };
+
+        const resetAll = () => {
+          // Return hand to deck and clear selection
+          setDeck(shuffle([...deck, ...hand]));
+          setHand([]);
+          setPickedIndex(null);
+        };
+
+        const togglePick = (idx) => {
+          if (pickedIndex === null) {
+            setPickedIndex(idx);
+          } else if (pickedIndex === idx) {
+            setPickedIndex(null);
+          } else {
+            // swap
+            const next = hand.slice();
+            [next[pickedIndex], next[idx]] = [next[idx], next[pickedIndex]];
+            setHand(next);
+            setPickedIndex(null);
+          }
+        };
+
+        const tossPicked = () => {
+          if (!hasPicked) return;
+          const next = hand.slice();
+          next.splice(pickedIndex, 1); // remove and do NOT return to deck
+          setHand(next);
+          setPickedIndex(null);
+        };
+
+        const regroup = () => {
+          setHand(h => shuffle(h));
+          setPickedIndex(null);
+        };
+
+        const addWildcard = () => {
+          const suit = SUITS[randInt(SUITS.length)];
+          const value = VALUES[randInt(VALUES.length)];
+          const wild = { id: uniqueId("wild"), suit, value, source: "wild" };
+          setHand([...hand, wild]);
+          setPickedIndex(null);
+        };
+
+        return (
+          <div className="layout">
+            <div>
+              <DeckView remaining={remaining} onDraw={drawOne} />
+              <Controls
+                onDeal5={() => dealN(5)}
+                onDeal7={() => dealN(7)}
+                onReset={resetAll}
+                onToss={tossPicked}
+                onRegroup={regroup}
+                onWildcard={addWildcard}
+                hasPicked={hasPicked}
+              />
+            </div>
+
+            <div className="hand panel" aria-live="polite">
+              {hand.map((c, idx) => (
+                <Card
+                  key={c.id}
+                  suit={c.suit}
+                  value={c.value}
+                  picked={idx === pickedIndex}
+                  onClick={() => togglePick(idx)}
+                />
+              ))}
+            </div>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('app-root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>
